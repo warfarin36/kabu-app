@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>取引入力・銘柄レンジ確認</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      max-width: 480px;
+      margin: 20px auto;
+      padding: 0 16px 40px;
+      color: #222;
+      background-color: #fff;
+    }
+    /* タブ切り替え */
+    .tab-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      border-bottom: 2px solid #e5e7eb;
+      padding-bottom: 8px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 10px;
+      font-size: 0.95rem;
+      font-weight: bold;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      background: #f9fafb;
+      color: #4b5563;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #1a73e8;
+      color: #fff;
+      border-color: #1a73e8;
+    }
+    .view-section {
+      display: none;
+    }
+    .view-section.active {
+      display: block;
+    }
+
+    h2 {
+      font-size: 1.2rem;
+      margin: 0 0 16px;
+    }
+    .field {
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 4px;
+      font-size: 0.9rem;
+    }
+    input, select, button {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px 10px;
+      font-size: 1rem;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+    #newStockWrapper {
+      margin-top: 8px;
+      padding: 10px;
+      background: #f7f9fc;
+      border: 1px dashed #9bb4d8;
+      border-radius: 6px;
+    }
+    #newStockWrapper small {
+      display: block;
+      color: #555;
+      margin-bottom: 6px;
+      font-size: 0.78rem;
+    }
+    .new-stock-grid {
+      display: grid;
+      grid-template-columns: 1fr 110px;
+      gap: 6px;
+    }
+    .primary-btn {
+      background-color: #1a73e8;
+      color: #fff;
+      border: none;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+    .primary-btn:hover {
+      background-color: #1558b0;
+    }
+
+    /* 登録履歴 */
+    .history-section {
+      margin-top: 28px;
+      border-top: 1px solid #e0e0e0;
+      padding-top: 16px;
+    }
+    .history-section h3 {
+      font-size: 1rem;
+      margin: 0 0 10px;
+    }
+    ul#tradeList {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      font-size: 0.88rem;
+    }
+    ul#tradeList li {
+      padding: 8px 10px;
+      border: 1px solid #eee;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      background: #fafafa;
+    }
+
+    /* レンジ確認画面 */
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .filter-bar select {
+      flex: 1;
+    }
+    .add-watch-box {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+    .add-watch-box input {
+      flex: 1;
+    }
+    .add-watch-box button {
+      width: auto;
+      white-space: nowrap;
+      padding: 8px 14px;
+      background: #f3f4f6;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .range-card {
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 14px;
+      background: #fcfcfd;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+    .stock-title {
+      font-size: 1.05rem;
+      font-weight: bold;
+    }
+    .stock-code-tag {
+      font-size: 0.8rem;
+      color: #555;
+      font-weight: normal;
+      margin-left: 4px;
+    }
+    .status-badge {
+      font-size: 0.76rem;
+      font-weight: bold;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #e5e7eb;
+      color: #374151;
+      white-space: nowrap;
+    }
+    .status-badge.buy-zone {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .status-badge.in-range {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+    .status-badge.sell-zone {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    /* 証券コード＆外部リンク行 */
+    .code-link-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .code-link-bar input.inp-code {
+      width: 96px;
+      padding: 5px 8px;
+      font-size: 0.82rem;
+    }
+    .ext-link-btn {
+      display: inline-block;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: bold;
+      border-radius: 5px;
+      text-decoration: none;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #1e293b;
+      white-space: nowrap;
+    }
+    .ext-link-btn.yahoo {
+      border-color: #ef4444;
+      color: #b91c1c;
+    }
+    .ext-link-btn.kabutan {
+      border-color: #2563eb;
+      color: #1d4ed8;
+    }
+    .ext-link-hint {
+      font-size: 0.74rem;
+      color: #64748b;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 12px;
+      font-size: 0.82rem;
+      background: #f3f4f6;
+      padding: 10px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+    }
+    .stats-grid div span.stat-label {
+      color: #555;
+      display: block;
+      font-size: 0.72rem;
+      margin-bottom: 2px;
+    }
+    .stats-sub {
+      font-size: 0.7rem;
+      color: #666;
+      margin-top: 2px;
+    }
+    /* 権利付最終日バッジ */
+    .rights-badge {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: bold;
+      padding: 1px 6px;
+      border-radius: 999px;
+      margin-left: 4px;
+      background: #e5e7eb;
+      color: #374151;
+      vertical-align: middle;
+    }
+    .rights-badge.soon {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+    .rights-badge.upcoming {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+    .rights-badge.past {
+      background: #e5e7eb;
+      color: #6b7280;
+    }
+    .rights-memo-text {
+      font-size: 0.74rem;
+      color: #334155;
+      margin-top: 3px;
+      word-break: break-word;
+    }
+
+    .sub-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+    }
+    .sub-box-title {
+      font-size: 0.76rem;
+      font-weight: bold;
+      color: #475569;
+      margin-bottom: 6px;
+    }
+    .pct-controls {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 1fr;
+      gap: 6px;
+      align-items: end;
+    }
+    .pct-controls label,
+    .ytd-inputs label,
+    .range-inputs label,
+    .rights-inputs label {
+      font-size: 0.74rem;
+      color: #444;
+      margin-bottom: 2px;
+    }
+    .pct-controls input,
+    .pct-controls select,
+    .ytd-inputs input,
+    .range-inputs input,
+    .rights-inputs input {
+      padding: 6px 8px;
+      font-size: 0.86rem;
+    }
+    .tax-toggle {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      font-size: 0.76rem;
+      font-weight: normal;
+      color: #334155;
+      cursor: pointer;
+    }
+    .tax-toggle input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+    }
+    .tax-note {
+      font-size: 0.72rem;
+      color: #0f766e;
+      margin-top: 3px;
+      padding-left: 20px;
+    }
+    .ytd-inputs,
+    .rights-dates-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .rights-memo-field {
+      margin-top: 6px;
+    }
+    .range-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    /* レンジゲージ */
+    .gauge-wrapper {
+      margin-top: 6px;
+      margin-bottom: 10px;
+    }
+    .gauge-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: #555;
+      margin-bottom: 4px;
+    }
+    .gauge-track {
+      position: relative;
+      height: 12px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: visible;
+    }
+    .gauge-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #34d399, #60a5fa, #f87171);
+      border-radius: 999px;
+      opacity: 0.45;
+    }
+    .gauge-marker {
+      position: absolute;
+      top: -4px;
+      width: 4px;
+      height: 20px;
+      background: #111827;
+      border-radius: 2px;
+      transform: translateX(-50%);
+    }
+    .gauge-avg-marker {
+      position: absolute;
+      top: -2px;
+      width: 2px;
+      height: 16px;
+      background: #2563eb;
+      transform: translateX(-50%);
+    }
+    .gauge-note {
+      font-size: 0.76rem;
+      color: #555;
+      margin-top: 6px;
+      text-align: right;
+    }
+
+    /* カード内の個別取引履歴 */
+    details.stock-trades-details {
+      margin-top: 8px;
+      border-top: 1px solid #e5e7eb;
+      padding-top: 8px;
+    }
+    details.stock-trades-details summary {
+      font-size: 0.8rem;
+      font-weight: bold;
+      color: #334155;
+      cursor: pointer;
+      user-select: none;
+      padding: 2px 0;
+    }
+    .stock-trades-list {
+      list-style: none;
+      padding: 0;
+      margin: 6px 0 0;
+      font-size: 0.78rem;
+    }
+    .stock-trades-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 8px;
+      border-radius: 5px;
+      margin-bottom: 4px;
+      background: #f8fafc;
+      border-left: 3px solid #cbd5e1;
+      gap: 6px;
+    }
+    .stock-trades-list li.side-buy {
+      border-left-color: #16a34a;
+      background: #f0fdf4;
+    }
+    .stock-trades-list li.side-sell {
+      border-left-color: #dc2626;
+      background: #fef2f2;
+    }
+    .trade-side-tag {
+      font-weight: bold;
+      margin-right: 4px;
+    }
+    .side-buy .trade-side-tag { color: #15803d; }
+    .side-sell .trade-side-tag { color: #b91c1c; }
+
+    .empty-msg {
+      color: #666;
+      font-size: 0.9rem;
+      text-align: center;
+      padding: 20px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- タブ切り替え -->
+  <div class="tab-bar">
+    <button type="button" class="tab-btn active" data-target="inputView">取引入力</button>
+    <button type="button" class="tab-btn" data-target="rangeView">銘柄レンジ確認</button>
+  </div>
+
+  <!-- 1. 取引入力画面 -->
+  <div id="inputView" class="view-section active">
+    <h2>取引入力</h2>
+
+    <form id="tradeForm">
+      <div class="field">
+        <label for="tradeDate">日付</label>
+        <input type="date" id="tradeDate" required>
+      </div>
+
+      <div class="field">
+        <label for="stockSelect">銘柄</label>
+        <select id="stockSelect"></select>
+
+        <div id="newStockWrapper">
+          <small>新しい銘柄名（と任意の4桁コード）を入力すると次回からプルダウンに出ます</small>
+          <div class="new-stock-grid">
+            <input type="text" id="newStockInput" placeholder="例: トヨタ自動車">
+            <input type="text" id="newStockCodeInput" maxlength="4" placeholder="コード(任意)">
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="accountType">区分</label>
+        <select id="accountType">
+          <option value="特定">特定</option>
+          <option value="NISA">NISA</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="tradeSide">売買</label>
+        <select id="tradeSide">
+          <option value="買付">買付</option>
+          <option value="売却">売却</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="shares">株数（100株単位）</label>
+        <input type="number" id="shares" step="100" min="100" value="100" required>
+      </div>
+
+      <div class="field">
+        <label for="price">単価</label>
+        <input type="number" id="price" step="0.1" min="0" placeholder="例: 2500" required>
+      </div>
+
+      <button type="submit" class="primary-btn">登録</button>
+    </form>
+
+    <div class="history-section">
+      <h3>登録履歴</h3>
+      <ul id="tradeList"></ul>
+    </div>
+  </div>
+
+  <!-- 2. 銘柄レンジ確認画面 -->
+  <div id="rangeView" class="view-section">
+    <h2>銘柄レンジ確認</h2>
+
+    <div class="filter-bar">
+      <select id="rangeFilterSelect">
+        <option value="__ALL__">すべての銘柄を表示</option>
+      </select>
+    </div>
+
+    <div class="add-watch-box">
+      <input type="text" id="watchStockInput" placeholder="監視銘柄を追加（未保有でも可）">
+      <button type="button" id="addWatchStockBtn">追加</button>
+    </div>
+
+    <div id="rangeCardList"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY_STOCKS = 'stock_name_history_v1';
+    const STORAGE_KEY_TRADES = 'stock_trade_history_v1';
+    const STORAGE_KEY_RANGES = 'stock_range_data_v1';
+    const NEW_OPTION_VALUE = '__NEW__';
+    const TAX_RATE = 0.20315; // 特定口座の税率（所得税15.315% + 住民税5%）
+
+    let stockHistory = [];
+    let tradeHistory = [];
+    let rangeData = {};
+
+    function escHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function fmtNum(n) {
+      if (n === null || n === undefined || n === '' || isNaN(Number(n))) return '-';
+      return Number(n).toLocaleString('ja-JP');
+    }
+
+    function normalizeCode(raw) {
+      return String(raw || '').trim().toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 4);
+    }
+
+    function formatRightsDateHtml(dateStr) {
+      if (!dateStr) return '-';
+      const parts = dateStr.split('-').map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return escHtml(dateStr);
+
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const target = new Date(parts[0], parts[1] - 1, parts[2]);
+      const diffDays = Math.round((target - today) / 86400000);
+
+      let badgeText = '';
+      let badgeCls = '';
+      if (diffDays === 0) {
+        badgeText = '本日！';
+        badgeCls = 'soon';
+      } else if (diffDays > 0 && diffDays <= 7) {
+        badgeText = `あと${diffDays}日`;
+        badgeCls = 'soon';
+      } else if (diffDays > 7 && diffDays <= 30) {
+        badgeText = `あと${diffDays}日`;
+        badgeCls = 'upcoming';
+      } else if (diffDays > 30) {
+        badgeText = `あと${diffDays}日`;
+      } else {
+        badgeText = '終了';
+        badgeCls = 'past';
+      }
+
+      const shortDate = `${parts[0]}/${String(parts[1]).padStart(2, '0')}/${String(parts[2]).padStart(2, '0')}`;
+      return `${shortDate}<span class="rights-badge ${badgeCls}">${badgeText}</span>`;
+    }
+
+    function loadData() {
+      try {
+        stockHistory = JSON.parse(localStorage.getItem(STORAGE_KEY_STOCKS)) || [];
+        tradeHistory = JSON.parse(localStorage.getItem(STORAGE_KEY_TRADES)) || [];
+        rangeData = JSON.parse(localStorage.getItem(STORAGE_KEY_RANGES)) || {};
+      } catch (e) {
+        stockHistory = [];
+        tradeHistory = [];
+        rangeData = {};
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY_STOCKS, JSON.stringify(stockHistory));
+        localStorage.setItem(STORAGE_KEY_TRADES, JSON.stringify(tradeHistory));
+        localStorage.setItem(STORAGE_KEY_RANGES, JSON.stringify(rangeData));
+      } catch (e) {
+        // 保存制限環境ではメモリ上で継続
+      }
+    }
+
+    function getDefaultRange(code = '') {
+      return {
+        code,
+        low: '',
+        high: '',
+        current: '',
+        baseType: 'avg',
+        lowPct: -5,
+        highPct: 10,
+        taxAdjust: false,
+        yearLow: '',
+        yearHigh: '',
+        divDate: '',
+        perkDate: '',
+        rightsMemo: ''
+      };
+    }
+
+    // タブ切り替え処理
+    const tabButtons = document.querySelectorAll('.tab-btn');
+    const viewSections = document.querySelectorAll('.view-section');
+
+    tabButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.dataset.target;
+        tabButtons.forEach((b) => b.classList.remove('active'));
+        viewSections.forEach((sec) => sec.classList.remove('active'));
+
+        btn.classList.add('active');
+        document.getElementById(targetId).classList.add('active');
+
+        if (targetId === 'rangeView') {
+          renderRangeFilter();
+          renderRangeCards();
+        } else {
+          renderStockSelect();
+        }
+      });
+    });
+
+    // --- 取引入力画面ロジック ---
+    const stockSelect = document.getElementById('stockSelect');
+    const newStockWrapper = document.getElementById('newStockWrapper');
+    const newStockInput = document.getElementById('newStockInput');
+    const newStockCodeInput = document.getElementById('newStockCodeInput');
+    const tradeDate = document.getElementById('tradeDate');
+    const accountType = document.getElementById('accountType');
+    const tradeSide = document.getElementById('tradeSide');
+    const sharesInput = document.getElementById('shares');
+    const priceInput = document.getElementById('price');
+    const tradeList = document.getElementById('tradeList');
+
+    tradeDate.value = new Date().toISOString().split('T')[0];
+
+    function renderStockSelect(selectedStock = null) {
+      stockSelect.innerHTML = '';
+
+      stockHistory.forEach((name) => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        const code = rangeData[name]?.code;
+        opt.textContent = code ? `${name} (${code})` : name;
+        stockSelect.appendChild(opt);
+      });
+
+      const newOpt = document.createElement('option');
+      newOpt.value = NEW_OPTION_VALUE;
+      newOpt.textContent = '＋ 新規銘柄を入力...';
+      stockSelect.appendChild(newOpt);
+
+      if (selectedStock && stockHistory.includes(selectedStock)) {
+        stockSelect.value = selectedStock;
+      } else if (stockHistory.length > 0 && selectedStock !== NEW_OPTION_VALUE) {
+        stockSelect.value = stockHistory[0];
+      } else {
+        stockSelect.value = NEW_OPTION_VALUE;
+      }
+
+      toggleNewStockInput();
+    }
+
+    function toggleNewStockInput() {
+      const isNew = stockSelect.value === NEW_OPTION_VALUE;
+      newStockWrapper.style.display = isNew ? 'block' : 'none';
+      if (isNew) {
+        newStockInput.focus();
+      }
+    }
+
+    function renderTradeList() {
+      tradeList.innerHTML = '';
+      if (tradeHistory.length === 0) {
+        const empty = document.createElement('li');
+        empty.textContent = 'まだ登録はありません';
+        tradeList.appendChild(empty);
+        return;
+      }
+
+      tradeHistory.forEach((item) => {
+        const li = document.createElement('li');
+        const accountLabel = item.account ? ` | ${item.account}` : '';
+        li.textContent = `${item.date} | ${item.stock}${accountLabel} | ${item.side} | ${fmtNum(item.shares)}株 @ ${fmtNum(item.price)}円`;
+        tradeList.appendChild(li);
+      });
+    }
+
+    stockSelect.addEventListener('change', toggleNewStockInput);
+
+    document.getElementById('tradeForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+
+      let stockName = '';
+      if (stockSelect.value === NEW_OPTION_VALUE) {
+        stockName = newStockInput.value.trim();
+        if (!stockName) {
+          alert('新しい銘柄名を入力してください。');
+          newStockInput.focus();
+          return;
+        }
+        const code = normalizeCode(newStockCodeInput.value);
+        if (!rangeData[stockName]) {
+          rangeData[stockName] = getDefaultRange(code);
+        } else if (code) {
+          rangeData[stockName].code = code;
+        }
+      } else {
+        stockName = stockSelect.value;
+      }
+
+      const shares = Number(sharesInput.value);
+      if (!Number.isInteger(shares) || shares <= 0 || shares % 100 !== 0) {
+        alert('株数は100株単位（100, 200, 300...）で入力してください。');
+        sharesInput.focus();
+        return;
+      }
+
+      const price = Number(priceInput.value);
+
+      stockHistory = [stockName, ...stockHistory.filter((s) => s !== stockName)];
+
+      tradeHistory.unshift({
+        date: tradeDate.value,
+        stock: stockName,
+        account: accountType.value,
+        side: tradeSide.value,
+        shares,
+        price
+      });
+
+      saveData();
+
+      newStockInput.value = '';
+      newStockCodeInput.value = '';
+      sharesInput.value = 100;
+      priceInput.value = '';
+      renderStockSelect(stockName);
+      renderTradeList();
+    });
+
+    // --- 銘柄レンジ確認ロジック ---
+    const rangeFilterSelect = document.getElementById('rangeFilterSelect');
+    const rangeCardList = document.getElementById('rangeCardList');
+    const watchStockInput = document.getElementById('watchStockInput');
+    const addWatchStockBtn = document.getElementById('addWatchStockBtn');
+
+    function getAllKnownStocks() {
+      const set = new Set([
+        ...stockHistory,
+        ...tradeHistory.map((t) => t.stock),
+        ...Object.keys(rangeData)
+      ]);
+      return Array.from(set);
+    }
+
+    // 移動平均法（特定・NISA別）で保有株数と平均取得単価を算出
+    function calcStockStats(stockName) {
+      const currentYear = String(new Date().getFullYear());
+      const indexed = tradeHistory
+        .map((t, idx) => ({ ...t, _idx: idx }))
+        .filter((t) => t.stock === stockName);
+
+      // 時系列昇順（古い順：tradeHistoryはunshiftなので_idxが大きい方が古い）
+      const ascTrades = [...indexed].sort((a, b) => {
+        if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+        return b._idx - a._idx;
+      });
+
+      // 表示・直近取得用の降順（新しい順）
+      const descTrades = [...indexed].sort((a, b) => {
+        if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+        return a._idx - b._idx;
+      });
+
+      const acc = {
+        特定: { shares: 0, cost: 0 },
+        NISA: { shares: 0, cost: 0 }
+      };
+
+      let buyCount = 0;
+      let sellCount = 0;
+      let minPrice = null;
+      let maxPrice = null;
+      let yearMinTradePrice = null;
+      let yearMaxTradePrice = null;
+
+      ascTrades.forEach((t) => {
+        const s = Number(t.shares) || 0;
+        const p = Number(t.price) || 0;
+        const bucket = t.account === 'NISA' ? acc.NISA : acc.特定;
+
+        if (minPrice === null || p < minPrice) minPrice = p;
+        if (maxPrice === null || p > maxPrice) maxPrice = p;
+
+        if (t.date && t.date.startsWith(currentYear)) {
+          if (yearMinTradePrice === null || p < yearMinTradePrice) yearMinTradePrice = p;
+          if (yearMaxTradePrice === null || p > yearMaxTradePrice) yearMaxTradePrice = p;
+        }
+
+        if (t.side === '買付') {
+          buyCount += 1;
+          bucket.shares += s;
+          bucket.cost += s * p;
+        } else if (t.side === '売却') {
+          sellCount += 1;
+          if (bucket.shares > 0) {
+            const curAvg = bucket.cost / bucket.shares;
+            const sold = Math.min(s, bucket.shares);
+            bucket.cost -= curAvg * sold;
+          }
+          bucket.shares -= s;
+          if (bucket.shares <= 0) {
+            bucket.cost = 0;
+          }
+        }
+      });
+
+      let lastBuyPrice = null;
+      let lastSellPrice = null;
+      descTrades.forEach((t) => {
+        const p = Number(t.price) || 0;
+        if (t.side === '買付' && lastBuyPrice === null) lastBuyPrice = p;
+        if (t.side === '売却' && lastSellPrice === null) lastSellPrice = p;
+      });
+
+      const tokuteiShares = acc.特定.shares;
+      const nisaShares = acc.NISA.shares;
+      const holdingShares = tokuteiShares + nisaShares;
+
+      const tokuteiAvg = tokuteiShares > 0 ? Math.round((acc.特定.cost / tokuteiShares) * 10) / 10 : null;
+      const nisaAvg = nisaShares > 0 ? Math.round((acc.NISA.cost / nisaShares) * 10) / 10 : null;
+      const totalCost = (tokuteiShares > 0 ? acc.特定.cost : 0) + (nisaShares > 0 ? acc.NISA.cost : 0);
+      const avgBuyPrice = holdingShares > 0 ? Math.round((totalCost / holdingShares) * 10) / 10 : null;
+
+      return {
+        holdingShares,
+        tokuteiShares,
+        nisaShares,
+        avgBuyPrice,
+        tokuteiAvg,
+        nisaAvg,
+        minPrice,
+        maxPrice,
+        lastBuyPrice,
+        lastSellPrice,
+        yearMinTradePrice,
+        yearMaxTradePrice,
+        descTrades,
+        buyCount,
+        sellCount
+      };
+    }
+
+    function getBasePrice(baseType, stats, currentVal) {
+      if (baseType === 'avg') return stats.avgBuyPrice;
+      if (baseType === 'lastBuy') return stats.lastBuyPrice;
+      if (baseType === 'current') {
+        return currentVal !== '' && !isNaN(Number(currentVal)) ? Number(currentVal) : null;
+      }
+      return null;
+    }
+
+    // applyTax=true かつ pct > 0 の場合、税引後利益率から逆算して0.1円単位で切り上げ
+    function calcPriceByPct(basePrice, pct, applyTax = false) {
+      if (basePrice === null || pct === '' || isNaN(Number(pct))) return '';
+      const rate = Number(pct) / 100;
+      if (applyTax && rate > 0) {
+        const preTaxRate = rate / (1 - TAX_RATE);
+        return Math.ceil(basePrice * (1 + preTaxRate) * 10) / 10;
+      }
+      return Math.round(basePrice * (1 + rate) * 10) / 10;
+    }
+
+    function renderRangeFilter() {
+      const currentFilter = rangeFilterSelect.value;
+      const stocks = getAllKnownStocks();
+
+      rangeFilterSelect.innerHTML = '<option value="__ALL__">すべての銘柄を表示</option>';
+      stocks.forEach((name) => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        const code = rangeData[name]?.code;
+        opt.textContent = code ? `${name} (${code})` : name;
+        rangeFilterSelect.appendChild(opt);
+      });
+
+      if (stocks.includes(currentFilter)) {
+        rangeFilterSelect.value = currentFilter;
+      } else {
+        rangeFilterSelect.value = '__ALL__';
+      }
+    }
+
+    function getRangeEvaluation(low, high, current) {
+      const hasLow = low !== '' && low !== null && !isNaN(Number(low));
+      const hasHigh = high !== '' && high !== null && !isNaN(Number(high));
+      const hasCur = current !== '' && current !== null && !isNaN(Number(current));
+
+      if (!hasLow || !hasHigh) {
+        return { text: 'レンジ未設定', cls: '', pct: null, error: null };
+      }
+
+      const l = Number(low);
+      const h = Number(high);
+      if (h <= l) {
+        return { text: '設定値エラー', cls: '', pct: null, error: '上限は下限より大きい値を入力してください' };
+      }
+
+      if (!hasCur) {
+        return { text: '現在値未入力', cls: '', pct: null, error: null };
+      }
+
+      const c = Number(current);
+      const pct = ((c - l) / (h - l)) * 100;
+
+      if (c <= l) {
+        return { text: '下限割れ・買い目安圏', cls: 'buy-zone', pct: 0, error: null };
+      }
+      if (c >= h) {
+        return { text: '上限超え・売り目安圏', cls: 'sell-zone', pct: 100, error: null };
+      }
+      return { text: `レンジ内 (${Math.round(pct)}%)`, cls: 'in-range', pct, error: null };
+    }
+
+    function renderRangeCards() {
+      const stocks = getAllKnownStocks();
+      const filterVal = rangeFilterSelect.value;
+      const targetStocks = filterVal === '__ALL__' ? stocks : stocks.filter((s) => s === filterVal);
+
+      rangeCardList.innerHTML = '';
+
+      if (targetStocks.length === 0) {
+        rangeCardList.innerHTML = '<div class="empty-msg">銘柄がまだありません。「取引入力」から登録するか、上の欄から追加してください。</div>';
+        return;
+      }
+
+      targetStocks.forEach((stockName) => {
+        const stats = calcStockStats(stockName);
+        const saved = Object.assign(getDefaultRange(), rangeData[stockName] || {});
+        const evalResult = getRangeEvaluation(saved.low, saved.high, saved.current);
+
+        const card = document.createElement('div');
+        card.className = 'range-card';
+
+        const code = normalizeCode(saved.code);
+        const codeTagHtml = code ? `<span class="stock-code-tag">(${escHtml(code)})</span>` : '';
+        const extLinksHtml = code.length === 4
+          ? `
+            <a class="ext-link-btn yahoo" href="https://finance.yahoo.co.jp/quote/${encodeURIComponent(code)}.T" target="_blank" rel="noopener noreferrer">Yahoo! ↗</a>
+            <a class="ext-link-btn kabutan" href="https://kabutan.jp/stock/?code=${encodeURIComponent(code)}" target="_blank" rel="noopener noreferrer">株たん ↗</a>
+          `
+          : `<span class="ext-link-hint">4桁入力でリンク表示</span>`;
+
+        const holdingDetail = stats.holdingShares > 0
+          ? `${fmtNum(stats.holdingShares)}株<div class="stats-sub">特:${fmtNum(stats.tokuteiShares)} / N:${fmtNum(stats.nisaShares)}</div>`
+          : `${fmtNum(stats.holdingShares)}株`;
+
+        const avgSubHtml = (stats.tokuteiAvg !== null && stats.nisaAvg !== null)
+          ? `<div class="stats-sub">特:${fmtNum(stats.tokuteiAvg)} / N:${fmtNum(stats.nisaAvg)}</div>`
+          : '';
+        const avgText = stats.avgBuyPrice !== null ? `${fmtNum(stats.avgBuyPrice)}円${avgSubHtml}` : '-';
+
+        const tradeRangeText = (stats.minPrice !== null && stats.maxPrice !== null)
+          ? `${fmtNum(stats.minPrice)}円 〜 ${fmtNum(stats.maxPrice)}円`
+          : '-';
+
+        const lastBuyText = stats.lastBuyPrice !== null ? `${fmtNum(stats.lastBuyPrice)}円` : '-';
+        const lastSellText = stats.lastSellPrice !== null ? `${fmtNum(stats.lastSellPrice)}円` : '-';
+
+        const dispYearLow = saved.yearLow !== ''
+          ? `${fmtNum(saved.yearLow)}円`
+          : (stats.yearMinTradePrice !== null ? `${fmtNum(stats.yearMinTradePrice)}円(取引)` : '-');
+        const dispYearHigh = saved.yearHigh !== ''
+          ? `${fmtNum(saved.yearHigh)}円`
+          : (stats.yearMaxTradePrice !== null ? `${fmtNum(stats.yearMaxTradePrice)}円(取引)` : '-');
+
+        // 配当・優待の権利付最終日表示
+        const hasRightsInfo = saved.divDate || saved.perkDate || saved.rightsMemo;
+        const rightsSummaryHtml = hasRightsInfo
+          ? `
+            <div><span class="stat-label">配当 権利付最終日</span>${formatRightsDateHtml(saved.divDate)}</div>
+            <div><span class="stat-label">優待 権利付最終日</span>${formatRightsDateHtml(saved.perkDate)}</div>
+            ${saved.rightsMemo ? `<div style="grid-column: span 2;"><div class="rights-memo-text">メモ: ${escHtml(saved.rightsMemo)}</div></div>` : ''}
+          `
+          : '';
+
+        // 税引後換算メモ
+        let taxNoteHtml = '';
+        const highPctNum = Number(saved.highPct);
+        if (saved.taxAdjust && saved.highPct !== '' && !isNaN(highPctNum) && highPctNum > 0) {
+          const preTaxPct = (highPctNum / (1 - TAX_RATE)).toFixed(2);
+          const mult = (1 + (highPctNum / 100) / (1 - TAX_RATE)).toFixed(4);
+          taxNoteHtml = `<div class="tax-note">税引後 +${highPctNum}% ≒ 税引前 +${preTaxPct}%（基準 × ${mult}）</div>`;
+        }
+
+        // ゲージHTML組み立て
+        let gaugeHtml = '';
+        if (evalResult.error) {
+          gaugeHtml = `<div class="gauge-note" style="color:#b91c1c;">${evalResult.error}</div>`;
+        } else if (saved.low !== '' && saved.high !== '') {
+          const curMarker = evalResult.pct !== null
+            ? `<div class="gauge-marker" style="left:${evalResult.pct}%;" title="現在値: ${saved.current}円"></div>`
+            : '';
+
+          let avgMarker = '';
+          if (stats.avgBuyPrice !== null && Number(saved.high) > Number(saved.low)) {
+            const rawAvgPct = ((stats.avgBuyPrice - Number(saved.low)) / (Number(saved.high) - Number(saved.low))) * 100;
+            const clampedAvgPct = Math.max(0, Math.min(100, rawAvgPct));
+            avgMarker = `<div class="gauge-avg-marker" style="left:${clampedAvgPct}%;" title="平均取得単価: ${stats.avgBuyPrice}円"></div>`;
+          }
+
+          gaugeHtml = `
+            <div class="gauge-wrapper">
+              <div class="gauge-labels">
+                <span>下限: ${fmtNum(saved.low)}円</span>
+                <span>上限: ${fmtNum(saved.high)}円</span>
+              </div>
+              <div class="gauge-track">
+                <div class="gauge-fill"></div>
+                ${avgMarker}
+                ${curMarker}
+              </div>
+              <div class="gauge-note">黒線: 現在値 / 青線: 平均取得単価</div>
+            </div>
+          `;
+        }
+
+        // 銘柄別の取引履歴一覧
+        let tradesDetailHtml = '';
+        if (stats.descTrades.length > 0) {
+          const itemsHtml = stats.descTrades.map((t) => {
+            const isBuy = t.side === '買付';
+            const accLabel = t.account || '特定';
+            return `
+              <li class="${isBuy ? 'side-buy' : 'side-sell'}">
+                <div>
+                  <span class="trade-side-tag">${isBuy ? '買' : '売'}</span>
+                  ${escHtml(t.date)} (${escHtml(accLabel)})
+                </div>
+                <div><strong>${fmtNum(t.shares)}株</strong> @ ${fmtNum(t.price)}円</div>
+              </li>
+            `;
+          }).join('');
+
+          tradesDetailHtml = `
+            <details class="stock-trades-details">
+              <summary>取引履歴（計${stats.descTrades.length}件：買${stats.buyCount} / 売${stats.sellCount}）</summary>
+              <ul class="stock-trades-list">${itemsHtml}</ul>
+            </details>
+          `;
+        }
+
+        card.innerHTML = `
+          <div class="card-header">
+            <div class="stock-title">${escHtml(stockName)}${codeTagHtml}</div>
+            <span class="status-badge ${evalResult.cls}">${evalResult.text}</span>
+          </div>
+
+          <div class="code-link-bar">
+            <input type="text" maxlength="4" class="inp-code" value="${escHtml(code)}" placeholder="証券コード">
+            ${extLinksHtml}
+          </div>
+
+          <div class="stats-grid">
+            <div><span class="stat-label">保有株数</span>${holdingDetail}</div>
+            <div><span class="stat-label">平均取得単価</span>${avgText}</div>
+            <div><span class="stat-label">過去の取引レンジ</span>${tradeRangeText}</div>
+            <div><span class="stat-label">前回 買値 / 売値</span>買:${lastBuyText} / 売:${lastSellText}</div>
+            <div style="grid-column: span 2;"><span class="stat-label">年内最安値 〜 年内最高値</span>${dispYearLow} 〜 ${dispYearHigh}</div>
+            ${rightsSummaryHtml}
+          </div>
+
+          <div class="sub-box">
+            <div class="sub-box-title">上限・下限の自動計算（割合設定）</div>
+            <div class="pct-controls">
+              <div>
+                <label>基準価格</label>
+                <select class="sel-base">
+                  <option value="avg" ${saved.baseType === 'avg' ? 'selected' : ''}>平均取得単価</option>
+                  <option value="current" ${saved.baseType === 'current' ? 'selected' : ''}>現在値</option>
+                  <option value="lastBuy" ${saved.baseType === 'lastBuy' ? 'selected' : ''}>前回買値</option>
+                </select>
+              </div>
+              <div>
+                <label>下限 (%)</label>
+                <input type="number" step="0.5" class="inp-low-pct" value="${saved.lowPct}">
+              </div>
+              <div>
+                <label>${saved.taxAdjust ? '上限・税引後 (%)' : '上限 (%)'}</label>
+                <input type="number" step="0.5" class="inp-high-pct" value="${saved.highPct}">
+              </div>
+            </div>
+            <label class="tax-toggle">
+              <input type="checkbox" class="chk-tax" ${saved.taxAdjust ? 'checked' : ''}>
+              <span>売り目安を特定口座の税引後（20.315%）で計算</span>
+            </label>
+            ${taxNoteHtml}
+          </div>
+
+          <div class="range-inputs">
+            <div>
+              <label>下限（買い目安）</label>
+              <input type="number" step="0.1" class="inp-low" value="${saved.low}" placeholder="例: 2200">
+            </div>
+            <div>
+              <label>現在値</label>
+              <input type="number" step="0.1" class="inp-cur" value="${saved.current}" placeholder="例: 2450">
+            </div>
+            <div>
+              <label>上限（売り目安）</label>
+              <input type="number" step="0.1" class="inp-high" value="${saved.high}" placeholder="例: 2800">
+            </div>
+          </div>
+
+          <div class="sub-box">
+            <div class="sub-box-title">年内最安値・最高値（手入力メモ）</div>
+            <div class="ytd-inputs">
+              <div>
+                <label>年内最安値</label>
+                <input type="number" step="0.1" class="inp-year-low" value="${saved.yearLow}" placeholder="例: 1950">
+              </div>
+              <div>
+                <label>年内最高値</label>
+                <input type="number" step="0.1" class="inp-year-high" value="${saved.yearHigh}" placeholder="例: 3100">
+              </div>
+            </div>
+          </div>
+
+          <div class="sub-box rights-inputs">
+            <div class="sub-box-title">配当・株主優待（権利付最終日）</div>
+            <div class="rights-dates-grid">
+              <div>
+                <label>配当 権利付最終日</label>
+                <input type="date" class="inp-div-date" value="${escHtml(saved.divDate)}">
+              </div>
+              <div>
+                <label>優待 権利付最終日</label>
+                <input type="date" class="inp-perk-date" value="${escHtml(saved.perkDate)}">
+              </div>
+            </div>
+            <div class="rights-memo-field">
+              <label>メモ（優待内容・予想配当など）</label>
+              <input type="text" class="inp-rights-memo" value="${escHtml(saved.rightsMemo)}" placeholder="例: QUOカード1,000円 / 予想配当80円">
+            </div>
+          </div>
+
+          ${gaugeHtml}
+          ${tradesDetailHtml}
+        `;
+
+        const inpCode = card.querySelector('.inp-code');
+        const selBase = card.querySelector('.sel-base');
+        const inpLowPct = card.querySelector('.inp-low-pct');
+        const inpHighPct = card.querySelector('.inp-high-pct');
+        const chkTax = card.querySelector('.chk-tax');
+        const inpLow = card.querySelector('.inp-low');
+        const inpCur = card.querySelector('.inp-cur');
+        const inpHigh = card.querySelector('.inp-high');
+        const inpYearLow = card.querySelector('.inp-year-low');
+        const inpYearHigh = card.querySelector('.inp-year-high');
+        const inpDivDate = card.querySelector('.inp-div-date');
+        const inpPerkDate = card.querySelector('.inp-perk-date');
+        const inpRightsMemo = card.querySelector('.inp-rights-memo');
+
+        const saveCurrentInputs = () => {
+          rangeData[stockName] = {
+            code: normalizeCode(inpCode.value),
+            low: inpLow.value,
+            current: inpCur.value,
+            high: inpHigh.value,
+            baseType: selBase.value,
+            lowPct: inpLowPct.value,
+            highPct: inpHighPct.value,
+            taxAdjust: chkTax.checked,
+            yearLow: inpYearLow.value,
+            yearHigh: inpYearHigh.value,
+            divDate: inpDivDate.value,
+            perkDate: inpPerkDate.value,
+            rightsMemo: inpRightsMemo.value.trim()
+          };
+          saveData();
+          renderRangeFilter();
+          renderRangeCards();
+        };
+
+        const recalcFromPct = () => {
+          const base = getBasePrice(selBase.value, stats, inpCur.value);
+          if (base !== null) {
+            inpLow.value = calcPriceByPct(base, inpLowPct.value, false);
+            inpHigh.value = calcPriceByPct(base, inpHighPct.value, chkTax.checked);
+          }
+          saveCurrentInputs();
+        };
+
+        inpCode.addEventListener('change', saveCurrentInputs);
+        selBase.addEventListener('change', recalcFromPct);
+        inpLowPct.addEventListener('change', recalcFromPct);
+        inpHighPct.addEventListener('change', recalcFromPct);
+        chkTax.addEventListener('change', recalcFromPct);
+
+        inpCur.addEventListener('change', () => {
+          if (selBase.value === 'current') {
+            recalcFromPct();
+          } else {
+            saveCurrentInputs();
+          }
+        });
+
+        inpLow.addEventListener('change', saveCurrentInputs);
+        inpHigh.addEventListener('change', saveCurrentInputs);
+        inpYearLow.addEventListener('change', saveCurrentInputs);
+        inpYearHigh.addEventListener('change', saveCurrentInputs);
+        inpDivDate.addEventListener('change', saveCurrentInputs);
+        inpPerkDate.addEventListener('change', saveCurrentInputs);
+        inpRightsMemo.addEventListener('change', saveCurrentInputs);
+
+        rangeCardList.appendChild(card);
+      });
+    }
+
+    rangeFilterSelect.addEventListener('change', renderRangeCards);
+
+    addWatchStockBtn.addEventListener('click', () => {
+      const name = watchStockInput.value.trim();
+      if (!name) return;
+      if (!stockHistory.includes(name)) {
+        stockHistory.unshift(name);
+      }
+      if (!rangeData[name]) {
+        rangeData[name] = getDefaultRange();
+      }
+      saveData();
+      watchStockInput.value = '';
+      renderRangeFilter();
+      rangeFilterSelect.value = name;
+      renderRangeCards();
+    });
+
+    // 初期化
+    loadData();
+    renderStockSelect();
+    renderTradeList();
+  </script>
+</body>
+</html>
